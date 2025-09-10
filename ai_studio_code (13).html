@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Fotográfico PRO v9.0 - Mídia e Checklist</title>
+    <style>
+        :root {
+            --bg-primary: #19191D; --bg-secondary: #212125; --bg-card: #2B2B30;
+            --text-primary: #EAEAEB; --text-secondary: #A0A0A5; --accent-blue: #58a6ff;
+            --accent-green: #34D399; --accent-red: #F87171; --accent-yellow: #FBBF24; --border-color: #3A3A40;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        html, body { height: 100%; overflow: hidden; }
+        body { background-color: var(--bg-primary); color: var(--text-primary); display: flex; justify-content: center; align-items: center; }
+        ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: var(--bg-secondary); } ::-webkit-scrollbar-thumb { background-color: #444; border-radius: 3px; }
+
+        .app-container { width: 100%; height: 100%; display: flex; background-color: var(--bg-secondary); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); }
+        .sidebar { width: 80px; background-color: var(--bg-primary); padding: 24px 0; display: flex; flex-direction: column; align-items: center; flex-shrink: 0; border-right: 1px solid var(--border-color); overflow-y: auto; z-index: 10; }
+        .sidebar .logo { margin-bottom: 40px; flex-shrink: 0; }
+        .sidebar nav { width: 100%; } .sidebar nav ul { list-style: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 10px; }
+        .sidebar nav .nav-group-title { color: #666; font-size: 0.6rem; font-weight: bold; text-transform: uppercase; padding: 15px 0 5px; }
+        .sidebar nav a { display: flex; justify-content: center; align-items: center; width: 52px; height: 52px; border-radius: 12px; color: var(--text-secondary); transition: all 0.2s ease-in-out; }
+        .sidebar nav a:hover { color: var(--text-primary); background-color: var(--bg-card); }
+        .sidebar nav a.active { color: var(--text-primary); background-color: var(--bg-secondary); }
+        .sidebar nav svg { width: 24px; height: 24px; }
+
+        .main-content { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .main-header { display: flex; justify-content: space-between; align-items: center; padding: 24px 40px; flex-shrink: 0; border-bottom: 1px solid var(--border-color); }
+        .header-title h1 { font-size: 2rem; font-weight: 700; } .header-title p { color: var(--text-secondary); font-size: 1rem; margin-top: 4px; }
+        .header-actions .profile img { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--border-color); }
+        .content-area { flex-grow: 1; padding: 32px 40px; overflow-y: auto; }
+        .content-section { display: none; } .content-section.active { display: block; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .section-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 24px; }
+        .section-title { font-size: 1.3rem; font-weight: 600; color: var(--text-secondary); }
+        .add-button { background: linear-gradient(90deg, #10B981, var(--accent-green)); color: #fff; border: none; padding: 10px 20px; font-size: 0.9em; font-weight: 600; border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 8px; }
+        .add-button:hover { transform: scale(1.03); box-shadow: 0 5px 15px rgba(52, 211, 153, 0.3); }
+
+        .dashboard-grid, .reports-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+        .dashboard-card { background-color: var(--bg-card); border-radius: 16px; padding: 24px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); display: flex; flex-direction: column; justify-content: space-between; }
+        .dashboard-card .card-title { font-size: 1rem; color: var(--text-secondary); font-weight: 500; }
+        .dashboard-card .card-value { font-size: 2.8rem; font-weight: 700; color: var(--text-primary); }
+        .dashboard-card .card-value.expense { color: var(--accent-red); } .dashboard-card .card-value.profit { color: var(--accent-green); }
+
+        .data-table-container, .card { background-color: var(--bg-card); padding: 25px; border-radius: 16px; overflow-x: auto;}
+        .data-table { width: 100%; border-collapse: collapse; min-width: 600px; } .data-table thead { border-bottom: 1px solid var(--border-color); }
+        .data-table th { padding: 12px 15px; text-align: left; color: var(--text-secondary); font-weight: 600; font-size: 0.85em; text-transform: uppercase; }
+        .data-table tbody tr { border-bottom: 1px solid var(--border-color); } .data-table tbody tr:last-child { border-bottom: none; }
+        .data-table tbody tr:hover { background-color: rgba(255, 255, 255, 0.04); }
+        .data-table td { padding: 15px; text-align: left; font-size: 0.9em; color: var(--text-primary); vertical-align: middle; }
+        td.actions button { background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 1.2em; padding: 5px; transition: all 0.2s ease; margin: 0 5px; }
+        .delete-btn:hover { color: var(--accent-red); transform: scale(1.1); } .edit-btn:hover, .view-btn:hover { color: var(--accent-blue); transform: scale(1.1); }
+        .no-data-message { padding: 40px; text-align: center; color: var(--text-secondary); font-style: italic; font-size: 1em; }
+        .data-table td.amount.expense { color: var(--accent-red); font-weight: bold; } .data-table td.amount.revenue { color: var(--accent-green); font-weight: bold; }
+
+        .search-bar { background-color: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 12px; color: var(--text-primary); width: 100%; max-width: 300px; }
+
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+        .card h3 { margin-bottom: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .card .add-checklist-item-btn { font-size: 0.8em; padding: 4px 8px; }
+        .card ul { list-style: none; padding-left: 5px; } .card ul li { margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; } 
+        .card ul li label { flex-grow: 1; word-break: break-word; }
+        .card input[type="checkbox"] { margin-right: 10px; flex-shrink: 0; }
+        
+        .inspiration-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+        .inspiration-card { background-color: var(--bg-card); border-radius: 16px; text-align: center; padding: 0; overflow: hidden; position: relative; }
+        .inspiration-card .media-container { width: 100%; height: 180px; background-color: var(--bg-secondary); display: flex; align-items: center; justify-content: center; }
+        .inspiration-card .media-container img, .inspiration-card .media-container iframe { width: 100%; height: 100%; object-fit: cover; border: none; }
+        .inspiration-card .title { padding: 15px; font-weight: 600; word-break: break-word; }
+        .inspiration-card .delete-btn { position: absolute; top: 10px; right: 10px; background-color: rgba(0,0,0,0.5); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; z-index: 2; }
+        
+        @media (max-width: 768px) {
+            body { padding: 0; }
+            .app-container { flex-direction: column-reverse; height: 100%; border-radius: 0; }
+            .sidebar { width: 100%; height: 70px; flex-direction: row; overflow-x: auto; padding: 0; border-top: 1px solid var(--border-color); }
+            .sidebar nav ul { flex-direction: row; justify-content: flex-start; align-items: center; height: 100%; padding: 0 10px; }
+            .sidebar nav a { width: 48px; height: 48px; }
+            .sidebar .logo, .sidebar .nav-group-title { display: none; }
+            .main-content { height: calc(100% - 70px); }
+            .main-header { padding: 16px; } .header-title h1 { font-size: 1.5rem; } .header-title p { font-size: 0.8rem; }
+            .content-area { padding: 16px; }
+            .dashboard-grid, .reports-grid, .grid-container, .kanban-board { grid-template-columns: 1fr; }
+            .modal-content { width: 95%; padding: 25px; max-height: 80vh; overflow-y: auto; }
+        }
+        
+        .kanban-board,.status-badge,.modal,.toast-notification,.move-project-btn,.agenda-table,.kanban-card,.priority-alta,.priority-media,.priority-baixa {}
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="#EAEAEB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 17L12 22L22 17" stroke="#EAEAEB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 12L12 17L22 12" stroke="#EAEAEB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <nav>
+                 <ul>
+                     <li class="nav-group-title">Principal</li>
+                     <li><a href="#" class="nav-link active" data-section="visao-geral" title="Visão Geral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></a></li>
+                     <li><a href="#" class="nav-link" data-section="agenda" title="Agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" y1="2" y2="6"></line><line x1="8" y1="2" y2="6"></line><line x1="3" y1="10" y2="21"></line></svg></a></li>
+                     <li><a href="#" class="nav-link" data-section="tarefas" title="Tarefas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg></a></li>
+                     <li class="nav-group-title">Gestão</li>
+                     <li><a href="#" class="nav-link" data-section="projetos" title="Projetos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg></a></li>
+                     <li><a href="#" class="nav-link" data-section="clientes" title="Clientes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></a></li>
+                     <li><a href="#" class="nav-link" data-section="financeiro" title="Financeiro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></a></li>
+                     <li><a href="#" class="nav-link" data-section="equipamentos" title="Equipamentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="18" rx="2"></rect><line x1="2" y1="8" x2="22" y2="8"></line><line x1="6" y1="13" x2="6.01" y2="13"></line><line x1="10" y1="13" x2="10.01" y2="13"></line></svg></a></li>
+                     <li class="nav-group-title">Produção</li>
+                     <li><a href="#" class="nav-link" data-section="checklist" title="Checklist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M12 8v8"></path><path d="M8 12h8"></path></svg></a></li>
+                     <li><a href="#" class="nav-link" data-section="inspiracao" title="Inspiração"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></a></li>
+                     <li class="nav-group-title">Análise</li>
+                     <li><a href="#" class="nav-link" data-section="relatorios" title="Relatórios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m18.7 8-5.1 5.2-2.8-2.7L7 14.3"></path></svg></a></li>
+                     <li><a href="#" class="nav-link" data-section="marketing" title="Marketing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.41-1.41"></path><path d="m4 11 2-2 3 3 2-2"></path><path d="m7 14 2-2"></path><path d="m3 21 2-2"></path><path d="M12 2l-2 4-4 2 4 2 2 4 2-4 4-2-4-2z"></path></svg></a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <div class="main-content">
+            <header class="main-header">
+                <div class="header-title"><h1 id="main-title">Visão Geral</h1><p id="current-date"></p></div>
+                <div class="header-actions"><div class="profile"><img src="https://i.pravatar.cc/150?u=photoSystemUser" alt="User Avatar"></div></div>
+            </header>
+            <main class="content-area">
+                <div id="visao-geral-content" class="content-section"></div>
+                <div id="agenda-content" class="content-section"></div>
+                <div id="tarefas-content" class="content-section"></div>
+                <div id="projetos-content" class="content-section"></div>
+                <div id="clientes-content" class="content-section"></div>
+                <div id="financeiro-content" class="content-section"></div>
+                <div id="equipamentos-content" class="content-section"></div>
+                <div id="checklist-content" class="content-section"></div>
+                <div id="inspiracao-content" class="content-section"></div>
+                <div id="relatorios-content" class="content-section"></div>
+                <div id="marketing-content" class="content-section"></div>
+            </main>
+        </div>
+        
+        <div id="modal-container"></div>
+        <div id="toast-notification" class="toast-notification"></div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const getEl = (id) => document.getElementById(id);
+    const mainContentArea = document.querySelector('.content-area');
+    const modalContainer = getEl('modal-container');
+
+    let allData = {};
+    const STORAGE_KEY = 'photoSystemPro_v9_Full';
+
+    const defaultChecklist = {
+        preProducao: [ { id: Date.now() + 1, text: 'Briefing alinhado', checked: false }, { id: Date.now() + 2, text: 'Contrato assinado', checked: false } ],
+        diaDoJob: [ { id: Date.now() + 3, text: 'Backup em tempo real', checked: false } ],
+        posProducao: [ { id: Date.now() + 4, text: 'Backup Triplo', checked: false }, { id: Date.now() + 5, text: 'Entrega finalizada', checked: false } ]
+    };
+
+    const loadData = () => {
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        allData = data || {
+            projects: [], clients: [], equipment: [], schedule: [], expenses: [], revenues: [],
+            inspirations: [], tasks: [], marketingPosts: [], checklist: defaultChecklist
+        };
+        if (!allData.checklist) { allData.checklist = defaultChecklist; }
+    };
+
+    const saveData = () => { localStorage.setItem(STORAGE_KEY, JSON.stringify(allData)); };
+    const formatCurrency = (value) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const showToast = (message) => { const t = getEl('toast-notification'); t.textContent = message; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3000); };
+    const escapeHtml = (unsafe) => unsafe ? String(unsafe).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;") : "";
+    const formatDate = (dateString, options = {}) => {
+        if (!dateString) return '--/--/----';
+        const date = new Date(dateString + 'T00:00:00Z');
+        return date.toLocaleDateString('pt-BR', { timeZone: 'UTC', ...options });
+    };
+
+    const renderPage = (sectionId) => {
+        const sectionDiv = getEl(`${sectionId}-content`);
+        document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+        sectionDiv.classList.add('active');
+        sectionDiv.innerHTML = window.templates[sectionId]();
+        window.renderFunctions[sectionId]();
+        getEl('main-title').textContent = document.querySelector(`.nav-link[data-section="${sectionId}"]`).title;
+    };
+    
+    const handleNavClick = (e) => {
+        e.preventDefault();
+        const link = e.target.closest('a.nav-link');
+        if (!link || link.classList.contains('active')) return;
+        document.querySelectorAll('.sidebar .nav-link').forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+        renderPage(link.dataset.section);
+    };
+
+    const initializeApp = () => {
+        loadData();
+        getEl('current-date').textContent = new Date().toLocaleDateString('pt-BR', { year: 'numeric', month: 'long', day: 'numeric' });
+        document.querySelectorAll('.sidebar .nav-link').forEach(link => link.addEventListener('click', handleNavClick));
+        renderPage('visao-geral');
+        document.body.addEventListener('data-changed', () => {
+            saveData();
+            const activeSection = document.querySelector('.nav-link.active').dataset.section;
+            renderPage(activeSection);
+        });
+    };
+    
+    const dispatchDataChanged = () => document.body.dispatchEvent(new Event('data-changed'));
+    const openModal = (modalHTML) => {
+        modalContainer.innerHTML = modalHTML;
+        const modal = modalContainer.querySelector('.modal');
+        modal.style.display = 'flex';
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+        modal.querySelector('.close-modal-btn').addEventListener('click', closeModal);
+    };
+    const closeModal = () => { modalContainer.innerHTML = ''; };
+
+    const handleFormSubmit = (e, itemType, requiredFields, isEditing = false) => {
+        e.preventDefault();
+        const form = e.target;
+        const id = isEditing ? parseInt(form.querySelector('input[type=hidden]').value) : Date.now();
+        const newItem = { id };
+        let isValid = true;
+        requiredFields.forEach(field => { if (!form[field].value) isValid = false; });
+        if (!isValid) { showToast('Preencha os campos obrigatórios.'); return; }
+
+        Array.from(form.elements).forEach(el => { if(el.name) newItem[el.name] = el.value; });
+        
+        if (isEditing) {
+            const index = allData[itemType].findIndex(item => item.id === id);
+            if (index > -1) allData[itemType][index] = newItem;
+        } else {
+            allData[itemType].push(newItem);
+        }
+        
+        closeModal();
+        showToast(`Item ${isEditing ? 'atualizado' : 'adicionado'} com sucesso!`);
+        dispatchDataChanged();
+    };
+
+    const handleDelete = (id, itemType) => {
+        if (confirm(`Tem certeza que deseja excluir este item?`)) {
+            allData[itemType] = allData[itemType].filter(item => item.id !== id);
+            showToast('Item excluído com sucesso!');
+            dispatchDataChanged();
+        }
+    };
+    
+    window.templates = {};
+    window.renderFunctions = {};
+
+    // --- VISÃO GERAL ---
+    templates['visao-geral'] = () => `<section class="dashboard-grid"><div class="dashboard-card"><h3 class="card-title">Projetos em Andamento</h3><div class="card-value" id="summary-ongoing-projects">0</div></div><div class="dashboard-card"><h3 class="card-title">Clientes Ativos</h3><div class="card-value" id="summary-active-clients">0</div></div><div class="dashboard-card"><h3 class="card-title">Equipamentos Funcionais</h3><div class="card-value" id="summary-functional-equipment">0</div></div><div class="dashboard-card"><h3 class="card-title">Total de Gastos (Mês)</h3><div class="card-value expense" id="summary-monthly-expenses">R$ 0,00</div></div></section>`;
+    renderFunctions['visao-geral'] = () => {
+        getEl('summary-ongoing-projects').textContent = allData.projects.filter(p => p.status === 'doing').length;
+        getEl('summary-active-clients').textContent = allData.clients.filter(c => c.status === 'ativo').length;
+        getEl('summary-functional-equipment').textContent = allData.equipment.filter(e => e.status === 'funcional').length;
+        const monthlyExpenses = allData.expenses.filter(e => e.date && e.date.startsWith(new Date().toISOString().slice(0, 7))).reduce((sum, e) => sum + parseFloat(e.amount || 0), 0);
+        getEl('summary-monthly-expenses').textContent = formatCurrency(monthlyExpenses);
+    };
+
+    // --- AGENDA ---
+    templates.agenda = () => `<div class="section-header"><h2 class="section-title">Agenda de Hoje</h2><button class="add-button" id="add-schedule-btn">+ Novo Compromisso</button></div><section class="data-table-container"><table class="data-table"><thead><tr><th>Hora</th><th>Compromisso</th><th>Duração</th><th>Ações</th></tr></thead><tbody id="schedule-tbody"></tbody></table><div id="no-schedule-message" class="no-data-message" style="display: none;">Nenhum compromisso para hoje.</div></section>`;
+    renderFunctions.agenda = () => {
+        const tbody = getEl('schedule-tbody'); tbody.innerHTML = '';
+        const todaySchedule = allData.schedule.filter(s => s.date === new Date().toISOString().slice(0, 10)).sort((a,b) => a.time.localeCompare(b.time));
+        getEl('no-schedule-message').style.display = todaySchedule.length === 0 ? 'block' : 'none';
+        todaySchedule.forEach(s => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${escapeHtml(s.time)}</td><td>${escapeHtml(s.task)}</td><td>${escapeHtml(s.duration)}</td><td class="actions"><button class="delete-btn" data-id="${s.id}">🗑️</button></td>`;
+            tbody.appendChild(tr);
+        });
+        getEl('add-schedule-btn').onclick = () => {
+            const modalHTML = `<div class="modal"><div class="modal-content"><span class="close-modal-btn">&times;</span><h2>Novo Compromisso</h2><form id="schedule-form"><div class="form-group"><label>Hora</label><input type="time" name="time" required></div><div class="form-group"><label>Compromisso</label><input type="text" name="task" required></div><div class="form-group"><label>Duração</label><input type="text" name="duration"></div><input type="hidden" name="date" value="${new Date().toISOString().slice(0, 10)}"><button type="submit">Adicionar</button></form></div></div>`;
+            openModal(modalHTML);
+            getEl('schedule-form').onsubmit = (e) => handleFormSubmit(e, 'schedule', ['time', 'task']);
+        };
+        tbody.querySelectorAll('.delete-btn').forEach(btn => btn.onclick = () => handleDelete(parseInt(btn.dataset.id), 'schedule'));
+    };
+    
+    // --- TAREFAS ---
+    templates.tarefas = () => `<div class="section-header"><h2 class="section-title">Tarefas & To-do List</h2><button class="add-button" id="add-task-btn">+ Nova Tarefa</button></div><section class="data-table-container"><table class="data-table"><thead><tr><th>Tarefa</th><th>Prioridade</th><th>Vencimento</th><th>Ações</th></tr></thead><tbody id="tasks-tbody"></tbody></table><div id="no-tasks-message" class="no-data-message" style="display: none;">Nenhuma tarefa pendente.</div></section>`;
+    renderFunctions.tarefas = () => {
+        const tbody = getEl('tasks-tbody'); tbody.innerHTML = '';
+        getEl('no-tasks-message').style.display = allData.tasks.length === 0 ? 'block' : 'none';
+        allData.tasks.sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate)).forEach(t => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${escapeHtml(t.description)}</td><td class="priority-${t.priority}">${t.priority}</td><td>${formatDate(t.dueDate)}</td><td class="actions"><button class="delete-btn" data-id="${t.id}">🗑️</button></td>`;
+            tbody.appendChild(tr);
+        });
+        getEl('add-task-btn').onclick = () => {
+            const modalHTML = `<div class="modal"><div class="modal-content"><span class="close-modal-btn">&times;</span><h2>Nova Tarefa</h2><form id="task-form"><div class="form-group"><label>Descrição</label><input type="text" name="description" required></div><div class="form-group"><label>Prioridade</label><select name="priority"><option value="baixa">Baixa</option><option value="media">Média</option><option value="alta">Alta</option></select></div><div class="form-group"><label>Vencimento</label><input type="date" name="dueDate"></div><button type="submit">Adicionar</button></form></div></div>`;
+            openModal(modalHTML);
+            getEl('task-form').onsubmit = (e) => handleFormSubmit(e, 'tasks', ['description']);
+        };
+        tbody.querySelectorAll('.delete-btn').forEach(btn => btn.onclick = () => handleDelete(parseInt(btn.dataset.id), 'tasks'));
+    };
+
+    // --- PROJETOS ---
+    templates.projetos = () => `<div class="section-header"><h2 class="section-title">Status dos Projetos</h2><button class="add-button" id="add-project-btn">+ Adicionar Projeto</button></div><section class="kanban-board"><div class="kanban-column"><h3 class="kanban-column-title">A Fazer</h3><div class="kanban-cards" id="kanban-todo"></div></div><div class="kanban-column"><h3 class="kanban-column-title">Em Andamento</h3><div class="kanban-cards" id="kanban-doing"></div></div><div class="kanban-column"><h3 class="kanban-column-title">Concluído</h3><div class="kanban-cards" id="kanban-done"></div></div></section>`;
+    renderFunctions.projetos = () => {
+        const columns = { todo: getEl('kanban-todo'), doing: getEl('kanban-doing'), done: getEl('kanban-done') };
+        Object.values(columns).forEach(col => col.innerHTML = '');
+        if (allData.projects.length === 0) { columns.todo.innerHTML = `<p class="no-data-message">Adicione um projeto.</p>`; }
+        allData.projects.forEach(p => {
+            const card = document.createElement('div'); card.className = 'kanban-card';
+            let footer = '';
+            if (p.status === 'todo') { footer = `<div class="kanban-card-footer"><button class="move-project-btn" data-id="${p.id}" data-next-status="doing">Iniciar →</button></div>`; }
+            else if (p.status === 'doing') { footer = `<div class="kanban-card-footer"><button class="move-project-btn" data-id="${p.id}" data-next-status="done">Finalizar ✓</button></div>`; }
+            card.innerHTML = `<div><div class="kanban-card-title">${escapeHtml(p.name)}</div><div class="kanban-card-details"><span><strong>Cliente:</strong> ${escapeHtml(p.client) || 'N/A'}</span><span><strong>Prazo:</strong> ${formatDate(p.deadline)}</span></div></div>${footer}`;
+            if (columns[p.status]) columns[p.status].appendChild(card);
+        });
+        getEl('add-project-btn').onclick = () => {
+            let clientOptions = allData.clients.filter(c => c.status === 'ativo').map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+            const modalHTML = `<div class="modal"><div class="modal-content"><span class="close-modal-btn">&times;</span><h2>Novo Projeto</h2><form id="project-form"><div class="form-group"><label>Nome</label><input type="text" name="name" required></div><div class="form-group"><label>Cliente</label><select name="client" required><option value="">Selecione</option>${clientOptions}</select></div><div class="form-group"><label>Prazo</label><input type="date" name="deadline"></div><div class="form-group"><label>Status</label><select name="status"><option value="todo">A Fazer</option><option value="doing">Em Andamento</option><option value="done">Concluído</option></select></div><button type="submit">Adicionar</button></form></div></div>`;
+            openModal(modalHTML);
+            getEl('project-form').onsubmit = (e) => handleFormSubmit(e, 'projects', ['name', 'client']);
+        };
+        document.querySelectorAll('.move-project-btn').forEach(btn => btn.onclick = (e) => {
+            const id = parseInt(e.target.dataset.id);
+            const status = e.target.dataset.nextStatus;
+            const index = allData.projects.findIndex(p => p.id === id);
+            if(index > -1) { allData.projects[index].status = status; dispatchDataChanged(); }
+        });
+    };
+    
+    // --- CLIENTES ---
+    templates.clientes = () => `<div class="section-header"><h2 class="section-title">Gerenciamento de Clientes</h2><button class="add-button" id="add-client-btn">+ Adicionar Cliente</button></div><section class="data-table-container"><table class="data-table"><thead><tr><th>Nome</th><th>Projeto</th><th>Status</th><th>Contato</th><th>Ações</th></tr></thead><tbody id="clients-tbody"></tbody></table><div id="no-clients-message" class="no-data-message" style="display: none;">Nenhum cliente cadastrado.</div></section>`;
+    renderFunctions.clientes = () => {
+        const tbody = getEl('clients-tbody'); tbody.innerHTML = '';
+        getEl('no-clients-message').style.display = allData.clients.length === 0 ? 'block' : 'none';
+        allData.clients.forEach(c => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.project)}</td><td><span class="status-badge status-${c.status}">${c.status}</span></td><td>${escapeHtml(c.contact)}</td><td class="actions"><button class="edit-btn" data-id="${c.id}">✏️</button><button class="delete-btn" data-id="${c.id}">🗑️</button></td>`;
+            tbody.appendChild(tr);
+        });
+        getEl('add-client-btn').onclick = () => {
+            const modalHTML = `<div class="modal"><div class="modal-content"><span class="close-modal-btn">&times;</span><h2>Novo Cliente</h2><form id="client-form"><div class="form-group"><label>Nome</label><input type="text" name="name" required></div><div class="form-group"><label>Projeto Associado</label><input type="text" name="project"></div><div class="form-group"><label>Contato</label><input type="text" name="contact" required></div><div class="form-group"><label>Status</label><select name="status"><option value="ativo">Ativo</option><option value="pausado">Pausado</option><option value="finalizado">Finalizado</option></select></div><button type="submit">Adicionar</button></form></div></div>`;
+            openModal(modalHTML);
+            getEl('client-form').onsubmit = (e) => handleFormSubmit(e, 'clients', ['name', 'contact']);
+        };
+        tbody.querySelectorAll('.delete-btn').forEach(btn => btn.onclick = () => handleDelete(parseInt(btn.dataset.id), 'clients'));
+        tbody.querySelectorAll('.edit-btn').forEach(btn => btn.onclick = () => {
+            const id = parseInt(btn.dataset.id); const client = allData.clients.find(c => c.id === id);
+            const modalHTML = `<div class="modal"><div class="modal-content"><span class="close-modal-btn">&times;</span><h2>Editar Cliente</h2><form id="edit-client-form"><input type="hidden" name="id" value="${id}"><div class="form-group"><label>Nome</label><input type="text" name="name" value="${escapeHtml(client.name)}" required></div><div class="form-group"><label>Projeto Associado</label><input type="text" name="project" value="${escapeHtml(client.project)}"></div><div class="form-group"><label>Contato</label><input type="text" name="contact" value="${escapeHtml(client.contact)}" required></div><div class="form-group"><label>Status</label><select name="status"><option value="ativo">Ativo</option><option value="pausado">Pausado</option><option value="finalizado">Finalizado</option></select></div><button type="submit">Salvar</button></form></div></div>`;
+            openModal(modalHTML);
+            getEl('edit-client-form').status.value = client.status;
+            getEl('edit-client-form').onsubmit = (e) => handleFormSubmit(e, 'clients', ['name', 'contact'], true);
+        });
+    };
+    
+    // --- FINANCEIRO ---
+    templates.financeiro = () => `<div class="section-header"><h2 class="section-title">Fluxo de Caixa</h2></div><div class="grid-container"><div class="data-table-container"><h3>Receitas <button id="add-revenue-btn" class="add-button" style="float: right;">+ Nova Receita</button></h3><table class="data-table"><thead><tr><th>Data</th><th>Descrição</th><th>Valor</th><th>Ações</th></tr></thead><tbody id="revenues-tbody"></tbody></table><div id="no-revenues-message" class="no-data-message" style="display: none;"></div></div><div class="data-table-container"><h3>Despesas <button id="add-expense-btn" class="add-button" style="float: right;">+ Novo Gasto</button></h3><table class="data-table"><thead><tr><th>Data</th><th>Descrição</th><th>Valor</th><th>Ações</th></tr></thead><tbody id="expenses-tbody"></tbody></table><div id="no-expenses-message" class="no-data-message" style="display: none;"></div></div></div>`;
+    renderFunctions.financeiro = () => {
+        const revenuesTbody = getEl('revenues-tbody'); const expensesTbody = getEl('expenses-tbody');
+        revenuesTbody.innerHTML = ''; expensesTbody.innerHTML = '';
+
+        getEl('no-revenues-message').style.display = allData.revenues.length === 0 ? 'block' : 'none';
+        allData.revenues.forEach(r => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${formatDate(r.date)}</td><td>${escapeHtml(r.description)}</td><td class="amount revenue">${formatCurrency(parseFloat(r.amount))}</td><td class="actions"><button class="delete-btn" data-id="${r.id}">🗑️</button></td>`;
+            revenuesTbody.appendChild(tr);
+        });
+
+        getEl('no-expenses-message').style.display = allData.expenses.length === 0 ? 'block' : 'none';
+        allData.expenses.forEach(e => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${formatDate(e.date)}</td><td>${escapeHtml(e.description)}</td><td class="amount expense">${formatCurrency(parseFloat(e.amount))}</td><td class="actions"><button class="delete-btn" data-id="${e.id}">🗑️</button></td>`;
+            expensesTbody.appendChild(tr);
+        });
+        
+        getEl('add-revenue-btn').onclick = () => {
+            const modalHTML = `<div class="modal"><div class="modal-content"><span class="close-modal-btn">&times;</span><h2>Nova Receita</h2><form id="revenue-form"><div class="form-group"><label>Data</label><input type="date" name="date" required value="${new Date().toISOString().slice(0,10)}"></div><div class="form-group"><label>Descrição</label><input type="text" name="description" required></div><div class="form-group"><label>Valor</label><input type="number" step="0.01" name="amount" required></div><button type="submit">Adicionar</button></form></div></div>`;
+            openModal(modalHTML);
+            getEl('revenue-form').onsubmit = (e) => handleFormSubmit(e, 'revenues', ['date', 'description', 'amount']);
+        };
+        getEl('add-expense-btn').onclick = () => {
+            const modalHTML = `<div class="modal"><div class="modal-content"><span class="close-modal-btn">&times;</span><h2>Novo Gasto</h2><form id="expense-form"><div class="form-group"><label>Data</label><input type="date" name="date" required value="${new Date().toISOString().slice(0,10)}"></div><div class="form-group"><label>Descrição</label><input type="text" name="description" required></div><div class="form-group"><label>Valor</label><input type="number" step="0.01" name="amount" required></div><button type="submit">Adicionar</button></form></div></div>`;
+            openModal(modalHTML);
+            getEl('expense-form').onsubmit = (e) => handleFormSubmit(e, 'expenses', ['date', 'description', 'amount']);
+        };
+        revenuesTbody.querySelectorAll('.delete-btn').forEach(btn => btn.onclick = () => handleDelete(parseInt(btn.dataset.id), 'revenues'));
+        expensesTbody.querySelectorAll('.delete-btn').forEach(btn => btn.onclick = () => handleDelete(parseInt(btn.dataset.id), 'expenses'));
+    };
+    
+    // --- EQUIPAMENTOS ---
+    templates.equipamentos = () => `<div class="section-header"><h2 class="section-title">Inventário de Equipamentos</h2><button class="add-button" id="add-equipment-btn">+ Adicionar</button></div><section class="data-table-container"><table class="data-table"><thead><tr><th>Item</th><th>Modelo</th><th>Status</th><th>Ações</th></tr></thead><tbody id="equipment-tbody"></tbody></table><div id="no-equipment-message" class="no-data-message" style="display: none;"></div></section>`;
+    renderFunctions.equipamentos = () => {
+        const tbody = getEl('equipment-tbody'); tbody.innerHTML = '';
+        getEl('no-equipment-message').style.display = allData.equipment.length === 0 ? 'block' : 'none';
+        allData.equipment.forEach(eq => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${escapeHtml(eq.item)}</td><td>${escapeHtml(eq.model)}</td><td><span class="status-badge status-${eq.status}">${eq.status}</span></td><td class="actions"><button class="delete-btn" data-id="${eq.id}">🗑️</button></td>`;
+            tbody.appendChild(tr);
+        });
+        getEl('add-equipment-btn').onclick = () => {
+            const modalHTML = `<div class="modal"><div class="modal-content"><span class="close-modal-btn">&times;</span><h2>Novo Equipamento</h2><form id="equipment-form"><div class="form-group"><label>Item</label><input type="text" name="item" required></div><div class="form-group"><label>Modelo</label><input type="text" name="model"></div><div class="form-group"><label>Status</label><select name="status"><option value="funcional">Funcional</option><option value="manutencao">Manutenção</option><option value="quebrado">Quebrado</option></select></div><button type="submit">Adicionar</button></form></div></div>`;
+            openModal(modalHTML);
+            getEl('equipment-form').onsubmit = (e) => handleFormSubmit(e, 'equipment', ['item']);
+        };
+        tbody.querySelectorAll('.delete-btn').forEach(btn => btn.onclick = () => handleDelete(parseInt(btn.dataset.id), 'equipment'));
+    };
+    
+    // --- CHECKLIST ---
+    templates.checklist = () => `<div class="section-header"><h2 class="section-title">Checklist de Produção</h2></div><div class="grid-container"><div class="card"><h3>Pré-Produção <button class="add-button add-checklist-item-btn" data-category="preProducao">+</button></h3><ul id="checklist-pre"></ul></div><div class="card"><h3>Dia do Job <button class="add-button add-checklist-item-btn" data-category="diaDoJob">+</button></h3><ul id="checklist-dia"></ul></div><div class="card"><h3>Pós-Produção <button class="add-button add-checklist-item-btn" data-category="posProducao">+</button></h3><ul id="checklist-pos"></ul></div></div>`;
+    renderFunctions.checklist = () => {
+        const renderChecklistCategory = (category, elementId) => {
+            const ul = getEl(elementId); ul.innerHTML = '';
+            allData.checklist[category].forEach((item) => {
+                const li = document.createElement('li');
+                li.innerHTML = `<label><input type="checkbox" data-id="${item.id}" data-category="${category}" ${item.checked ? 'checked' : ''}> ${escapeHtml(item.text)}</label><button class="delete-btn" data-id="${item.id}" data-category="${category}">🗑️</button>`;
+                ul.appendChild(li);
+            });
+        };
+        renderChecklistCategory('preProducao', 'checklist-pre');
+        renderChecklistCategory('diaDoJob', 'checklist-dia');
+        renderChecklistCategory('posProducao', 'checklist-pos');
+
+        document.querySelectorAll('.add-checklist-item-btn').forEach(btn => {
+            btn.onclick = (e) => {
+                const category = e.target.dataset.category;
+                const text = prompt('Nova tarefa do checklist:');
+                if (text) {
+                    allData.checklist[category].push({ id: Date.now(), text, checked: false });
+                    dispatchDataChanged();
+                }
+            };
+        });
+        document.querySelectorAll('#checklist-content input[type=checkbox]').forEach(box => {
+            box.onchange = (e) => {
+                const { category, id } = e.target.dataset;
+                const item = allData.checklist[category].find(i => i.id == id);
+                if(item) { item.checked = e.target.checked; saveData(); }
+            };
+        });
+        document.querySelectorAll('#checklist-content .delete-btn').forEach(btn => {
+            btn.onclick = (e) => {
+                const { category, id } = e.target.dataset;
+                allData.checklist[category] = allData.checklist[category].filter(i => i.id != id);
+                dispatchDataChanged();
+            };
+        });
+    };
+    
+    // --- INSPIRAÇÃO ---
+    templates.inspiracao = () => `<div class="section-header"><h2 class="section-title">Biblioteca de Inspiração</h2><button class="add-button" id="add-inspiration-btn">+ Adicionar</button></div><div class="inspiration-grid" id="inspiration-grid"></div>`;
+    renderFunctions.inspiracao = () => {
+        const grid = getEl('inspiration-grid'); grid.innerHTML = '';
+        if (allData.inspirations.length === 0) { grid.innerHTML = `<p class="no-data-message">Nenhuma inspiração salva.</p>`; }
+        allData.inspirations.forEach(i => {
+            const card = document.createElement('div'); card.className = 'inspiration-card';
+            let mediaHTML = '';
+            if(i.type === 'image' && i.data) {
+                mediaHTML = `<img src="${i.data}" alt="${escapeHtml(i.title)}">`;
+            } else if(i.type === 'video' && i.data) {
+                const videoId = i.data.split('v=')[1]?.split('&')[0] || i.data.split('/').pop();
+                mediaHTML = `<iframe src="https://www.youtube.com/embed/${videoId}" frameborder="0" allowfullscreen></iframe>`;
+            } else {
+                mediaHTML = `<span>🖼️</span>`;
+            }
+            card.innerHTML = `<button class="delete-btn" data-id="${i.id}">🗑️</button><div class="media-container">${mediaHTML}</div><div class="title">${escapeHtml(i.title)}</div>`;
+            grid.appendChild(card);
+        });
+        getEl('add-inspiration-btn').onclick = () => {
+            const modalHTML = `<div class="modal"><div class="modal-content"><span class="close-modal-btn">&times;</span><h2>Nova Inspiração</h2><form id="inspiration-form"><div class="form-group"><label>Título</label><input type="text" name="title" required></div><div class="form-group"><label>Link do Vídeo (YouTube)</label><input type="text" name="videoUrl" placeholder="Cole o link aqui"></div><div class="form-group"><label>Ou Imagem</label><input type="file" name="imageFile" accept="image/*"></div><button type="submit">Adicionar</button></form></div></div>`;
+            openModal(modalHTML);
+            getEl('inspiration-form').onsubmit = (e) => {
+                e.preventDefault();
+                const title = e.target.title.value;
+                const videoUrl = e.target.videoUrl.value;
+                const imageFile = e.target.imageFile.files[0];
+
+                if(!title) { showToast('O título é obrigatório.'); return; }
+
+                if (imageFile) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        allData.inspirations.push({ id: Date.now(), title, type: 'image', data: reader.result });
+                        dispatchDataChanged();
+                    };
+                    reader.readAsDataURL(imageFile);
+                } else if (videoUrl) {
+                    allData.inspirations.push({ id: Date.now(), title, type: 'video', data: videoUrl });
+                    dispatchDataChanged();
+                } else {
+                    showToast('Adicione um link ou uma imagem.'); return;
+                }
+                closeModal();
+                showToast('Inspiração adicionada!');
+            };
+        };
+        grid.querySelectorAll('.delete-btn').forEach(btn => btn.onclick = () => handleDelete(parseInt(btn.dataset.id), 'inspirations'));
+    };
+    
+    // --- RELATÓRIOS ---
+    templates.relatorios = () => `<div class="section-header"><h2 class="section-title">Relatórios & Estatísticas</h2></div><div class="reports-grid"><div class="dashboard-card"><h3 class="card-title">Faturamento (Mês)</h3><div class="card-value profit" id="report-revenue"></div></div><div class="dashboard-card"><h3 class="card-title">Gastos (Mês)</h3><div class="card-value expense" id="report-expense"></div></div><div class="dashboard-card"><h3 class="card-title">Lucro Líquido (Mês)</h3><div class="card-value" id="report-profit"></div></div><div class="dashboard-card"><h3 class="card-title">Cliente Mais Valioso</h3><div class="card-value" id="report-top-client" style="font-size: 1.8rem;"></div></div></div>`;
+    renderFunctions.relatorios = () => {
+        const currentMonth = new Date().toISOString().slice(0, 7);
+        const revenue = allData.revenues.filter(r => r.date.startsWith(currentMonth)).reduce((sum, r) => sum + parseFloat(r.amount), 0);
+        const expense = allData.expenses.filter(e => e.date.startsWith(currentMonth)).reduce((sum, e) => sum + parseFloat(e.amount), 0);
+        const profit = revenue - expense;
+
+        getEl('report-revenue').textContent = formatCurrency(revenue);
+        getEl('report-expense').textContent = formatCurrency(expense);
+        getEl('report-profit').textContent = formatCurrency(profit);
+        
+        const clientCounts = allData.projects.reduce((acc, p) => { acc[p.client] = (acc[p.client] || 0) + 1; return acc; }, {});
+        const topClient = Object.keys(clientCounts).sort((a, b) => clientCounts[b] - clientCounts[a])[0];
+        getEl('report-top-client').textContent = topClient || 'N/A';
+    };
+    
+    // --- MARKETING ---
+    templates.marketing = () => `<div class="section-header"><h2 class="section-title">Planejamento de Marketing</h2><button class="add-button" id="add-post-btn">+ Novo Post</button></div><section class="data-table-container"><table class="data-table"><thead><tr><th>Conteúdo</th><th>Canal</th><th>Status</th><th>Ações</th></tr></thead><tbody id="marketing-tbody"></tbody></table><div id="no-marketing-message" class="no-data-message" style="display: none;"></div></section>`;
+    renderFunctions.marketing = () => {
+        const tbody = getEl('marketing-tbody'); tbody.innerHTML = '';
+        getEl('no-marketing-message').style.display = allData.marketingPosts.length === 0 ? 'block' : 'none';
+        allData.marketingPosts.forEach(p => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${escapeHtml(p.content)}</td><td>${escapeHtml(p.channel)}</td><td><span class="status-badge status-${p.status.toLowerCase()}">${p.status}</span></td><td class="actions"><button class="delete-btn" data-id="${p.id}">🗑️</button></td>`;
+            tbody.appendChild(tr);
+        });
+        getEl('add-post-btn').onclick = () => {
+            const modalHTML = `<div class="modal"><div class="modal-content"><span class="close-modal-btn">&times;</span><h2>Novo Post</h2><form id="post-form"><div class="form-group"><label>Conteúdo</label><input type="text" name="content" required></div><div class="form-group"><label>Canal</label><select name="channel"><option>Instagram</option><option>TikTok</option><option>YouTube</option><option>Blog</option></select></div><div class="form-group"><label>Status</label><select name="status"><option value="planejado">Planejado</option><option value="entregue">Entregue</option><option value="cancelado">Cancelado</option></select></div><button type="submit">Adicionar</button></form></div></div>`;
+            openModal(modalHTML);
+            getEl('post-form').onsubmit = (e) => handleFormSubmit(e, 'marketingPosts', ['content']);
+        };
+        tbody.querySelectorAll('.delete-btn').forEach(btn => btn.onclick = () => handleDelete(parseInt(btn.dataset.id), 'marketingPosts'));
+    };
+    
+    initializeApp();
+});
+</script>
+</body>
+</html>```
